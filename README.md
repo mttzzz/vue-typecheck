@@ -31,7 +31,7 @@ Only changed SFCs are regenerated; a warm run spends a few milliseconds on codeg
 bun add -d github:mttzzz/vue-typecheck typescript@^7
 ```
 
-Requires Bun ≥ 1.4.3. `--checker tsc` uses the project's own `typescript` 7.
+Requires Bun ≥ 1.5.0. `--checker tsc` uses the project's own `typescript` 7.
 
 ## Usage
 
