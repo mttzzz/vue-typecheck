@@ -1,0 +1,10 @@
+pre-push:
+  jobs:
+    - name: format
+      run: sh scripts/hook-run.sh bun run fmt:check
+    - name: lint
+      run: sh scripts/hook-run.sh bun run lint
+    - name: types
+      run: sh scripts/hook-run.sh bun run typecheck
+    - name: tests
+      run: sh scripts/hook-run.sh bun run test
