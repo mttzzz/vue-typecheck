@@ -1,5 +1,7 @@
 import ts from '@typescript/typescript6'
 
+import { slashed } from './paths'
+
 /** First syntax error of a generated script, or none. */
 export interface SyntaxProblem {
   line: number
@@ -17,10 +19,11 @@ export interface SyntaxError {
   message: string
 }
 
-function parse(scripts: Map<string, string>): [ts.SourceFile, readonly ts.DiagnosticWithLocation[]][] {
+function parse(scripts: Map<string, string>): [file: string, ts.SourceFile, readonly ts.DiagnosticWithLocation[]][] {
   const sourceFiles = new Map<string, ts.SourceFile>()
-  for (const [fileName, text] of scripts)
-    sourceFiles.set(fileName, ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest))
+  /* The program asks for its files by their `/` paths. */
+  for (const [file, text] of scripts)
+    sourceFiles.set(slashed(file), ts.createSourceFile(slashed(file), text, ts.ScriptTarget.Latest))
   const host: ts.CompilerHost = {
     getSourceFile: (fileName) => sourceFiles.get(fileName),
     getDefaultLibFileName: () => 'lib.d.ts',
@@ -37,7 +40,10 @@ function parse(scripts: Map<string, string>): [ts.SourceFile, readonly ts.Diagno
     options: { noLib: true, noResolve: true, allowJs: true, jsx: ts.JsxEmit.Preserve },
     host,
   })
-  return [...sourceFiles.values()].map((sourceFile) => [sourceFile, program.getSyntacticDiagnostics(sourceFile)])
+  return [...scripts.keys()].map((file) => {
+    const sourceFile = sourceFiles.get(slashed(file))!
+    return [file, sourceFile, program.getSyntacticDiagnostics(sourceFile)]
+  })
 }
 
 /**
@@ -49,11 +55,11 @@ function parse(scripts: Map<string, string>): [ts.SourceFile, readonly ts.Diagno
  */
 export function findSyntaxProblems(scripts: Map<string, string>): Map<string, SyntaxProblem> {
   const problems = new Map<string, SyntaxProblem>()
-  for (const [sourceFile, [first]] of parse(scripts)) {
+  for (const [file, sourceFile, [first]] of parse(scripts)) {
     if (!first) continue
     const { line, character } = sourceFile.getLineAndCharacterOfPosition(first.start)
     const starts = sourceFile.getLineStarts()
-    problems.set(sourceFile.fileName, {
+    problems.set(file, {
       line: line + 1,
       column: character + 1,
       code: first.code,
@@ -67,8 +73,8 @@ export function findSyntaxProblems(scripts: Map<string, string>): Map<string, Sy
 /** Every syntax error of each script. */
 export function findSyntaxErrors(scripts: Map<string, string>): Map<string, SyntaxError[]> {
   return new Map(
-    parse(scripts).map(([sourceFile, diagnostics]) => [
-      sourceFile.fileName,
+    parse(scripts).map(([file, , diagnostics]) => [
+      file,
       diagnostics.map((diagnostic) => ({
         start: diagnostic.start,
         code: diagnostic.code,

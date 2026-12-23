@@ -3,6 +3,8 @@ import { dirname, join, resolve, sep } from 'node:path'
 import ts from '@typescript/typescript6'
 import { createParsedCommandLine, type VueCompilerOptions } from '@vue/language-core'
 
+import { slashed } from './paths'
+
 /**
  * Package the generated scripts load their template helper types from. It is written into the cache's
  * own node_modules: language-core turns an absolute `typesRoot` into a path relative to the ORIGINAL
@@ -43,12 +45,12 @@ export function loadProject(configPath: string): Project {
   const absoluteConfig = resolve(configPath)
   if (!ts.sys.fileExists(absoluteConfig)) throw new ConfigError(`tsconfig not found: ${configPath}`)
 
-  const vueParsed = createParsedCommandLine(ts, ts.sys, absoluteConfig)
+  const vueParsed = createParsedCommandLine(ts, ts.sys, slashed(absoluteConfig))
   const vueOptions: VueCompilerOptions = { ...vueParsed.vueOptions, typesRoot: TYPES_PACKAGE }
 
   const configErrors: string[] = []
   const parsed = ts.getParsedCommandLineOfConfigFile(
-    absoluteConfig,
+    slashed(absoluteConfig),
     {},
     {
       ...ts.sys,

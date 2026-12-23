@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { mkdir, rm } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 
 import {
   CheckerError,
@@ -30,14 +30,14 @@ describe('parseCheckerOutput', () => {
   test('tsc: positions, codes and multi-line messages; global errors have no file', () => {
     expect(parseCheckerOutput(TSC, '/p')).toEqual([
       {
-        file: '/p/src/a.ts',
+        file: resolve('/p/src/a.ts'),
         line: 3,
         column: 7,
         code: 2322,
         message: "Type 'string' is not assignable to type 'number'.",
       },
       {
-        file: '/p/src/b.ts',
+        file: resolve('/p/src/b.ts'),
         line: 10,
         column: 1,
         code: 2345,
@@ -51,7 +51,7 @@ describe('parseCheckerOutput', () => {
   test('bun check: the summary and its file table are not diagnostics', () => {
     expect(
       parseCheckerOutput(BUN, '/p').map((diagnostic) => `${diagnostic.file}:${diagnostic.line}:${diagnostic.code}`),
-    ).toEqual(['/p/src/a.ts:3:2322', '/p/src/b.vue.ts:58:1003'])
+    ).toEqual([`${resolve('/p/src/a.ts')}:3:2322`, `${resolve('/p/src/b.vue.ts')}:58:1003`])
   })
 })
 
