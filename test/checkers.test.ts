@@ -2,7 +2,13 @@ import { afterAll, describe, expect, test } from 'bun:test'
 import { mkdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { CheckerError, checkerProblem, parseCheckerOutput, runChecker, stoppedBeforeTypeChecking } from '../src/checkers'
+import {
+  CheckerError,
+  checkerProblem,
+  parseCheckerOutput,
+  runChecker,
+  stoppedBeforeTypeChecking,
+} from '../src/checkers'
 
 /* Real outputs, trimmed: the parser is the contract with two external tools' text formats. */
 const TSC = `src/a.ts(3,7): error TS2322: Type 'string' is not assignable to type 'number'.
@@ -23,7 +29,13 @@ Found 2 errors in 2 files, checked 0 files [29.12ms]
 describe('parseCheckerOutput', () => {
   test('tsc: positions, codes and multi-line messages; global errors have no file', () => {
     expect(parseCheckerOutput(TSC, '/p')).toEqual([
-      { file: '/p/src/a.ts', line: 3, column: 7, code: 2322, message: "Type 'string' is not assignable to type 'number'." },
+      {
+        file: '/p/src/a.ts',
+        line: 3,
+        column: 7,
+        code: 2322,
+        message: "Type 'string' is not assignable to type 'number'.",
+      },
       {
         file: '/p/src/b.ts',
         line: 10,
@@ -37,16 +49,17 @@ describe('parseCheckerOutput', () => {
   })
 
   test('bun check: the summary and its file table are not diagnostics', () => {
-    expect(parseCheckerOutput(BUN, '/p').map((diagnostic) => `${diagnostic.file}:${diagnostic.line}:${diagnostic.code}`)).toEqual([
-      '/p/src/a.ts:3:2322',
-      '/p/src/b.vue.ts:58:1003',
-    ])
+    expect(
+      parseCheckerOutput(BUN, '/p').map((diagnostic) => `${diagnostic.file}:${diagnostic.line}:${diagnostic.code}`),
+    ).toEqual(['/p/src/a.ts:3:2322', '/p/src/b.vue.ts:58:1003'])
   })
 })
 
 describe('stoppedBeforeTypeChecking', () => {
   test('bun check saying it type-checked nothing is detected; a normal run is not', () => {
-    expect(stoppedBeforeTypeChecking(BUN)).toBe('note: Stopped before type checking 5 files. Fix the errors above to see the rest.')
+    expect(stoppedBeforeTypeChecking(BUN)).toBe(
+      'note: Stopped before type checking 5 files. Fix the errors above to see the rest.',
+    )
     expect(stoppedBeforeTypeChecking(TSC)).toBeUndefined()
   })
 })
@@ -92,9 +105,15 @@ describe('runChecker', () => {
   test('bun: a `check` script of the project is not run instead of the checker', async () => {
     const project = join(root, 'with-check-script')
     await mkdir(project, { recursive: true })
-    await Bun.write(join(project, 'package.json'), JSON.stringify({ name: 'app', scripts: { check: 'echo "✓ No type errors in 1 file"' } }))
-    await Bun.write(join(project, 'tsconfig.json'), JSON.stringify({ compilerOptions: { strict: true, noEmit: true, types: [] }, include: ['a.ts'] }))
-    await Bun.write(join(project, 'a.ts'), "export const a: string = 1\n")
+    await Bun.write(
+      join(project, 'package.json'),
+      JSON.stringify({ name: 'app', scripts: { check: 'echo "✓ No type errors in 1 file"' } }),
+    )
+    await Bun.write(
+      join(project, 'tsconfig.json'),
+      JSON.stringify({ compilerOptions: { strict: true, noEmit: true, types: [] }, include: ['a.ts'] }),
+    )
+    await Bun.write(join(project, 'a.ts'), 'export const a: string = 1\n')
     const run = await runChecker('bun', join(project, 'tsconfig.json'), project, project)
     expect(run.diagnostics.map(({ file, code }) => `${file}:${code}`)).toEqual([`${join(project, 'a.ts')}:2322`])
   })

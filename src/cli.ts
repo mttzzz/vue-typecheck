@@ -70,14 +70,20 @@ async function main(argv: string[]): Promise<number> {
     const result = await compare({ project: values.project, cwd })
     for (const [source, problem] of result.unparseable) console.log(formatUnparseable(source, problem, cwd))
     for (const diagnostic of result.syntaxErrors) console.log(format(diagnostic, cwd))
-    for (const [name, kind] of [['tsc', 'tsc'], ['bun check', 'bun']] as const) {
+    for (const [name, kind] of [
+      ['tsc', 'tsc'],
+      ['bun check', 'bun'],
+    ] as const) {
       const run = result[kind]
       const glue = run.diagnostics.length - result.reported[kind]
       console.log(
         `${name}: ${result.reported[kind]} errors${glue > 0 ? ` (+${glue} in generated glue code)` : ''}, ${run.ms.toFixed(0)} ms${run.incomplete ? ` — ${run.incomplete}` : ''}`,
       )
     }
-    for (const [name, list] of [['only tsc', result.onlyTsc], ['only bun check', result.onlyBun]] as const) {
+    for (const [name, list] of [
+      ['only tsc', result.onlyTsc],
+      ['only bun check', result.onlyBun],
+    ] as const) {
       if (list.length === 0) continue
       console.log(`\n${name} (${list.length}):`)
       for (const diagnostic of list) console.log(format(diagnostic, cwd))
@@ -89,9 +95,12 @@ async function main(argv: string[]): Promise<number> {
   if (positionals[0] === 'lint') {
     const { problems, linted, unparseable } = await lint({ project: values.project })
     for (const { file, line, column, message, severity, rule } of problems) {
-      console.log(`${relative(cwd, file)}:${line}:${column}: ${message} [${severity === 'error' ? 'Error' : 'Warning'}/${rule}]`)
+      console.log(
+        `${relative(cwd, file)}:${line}:${column}: ${message} [${severity === 'error' ? 'Error' : 'Warning'}/${rule}]`,
+      )
     }
-    for (const file of unparseable) console.log(`${relative(cwd, file)}: error: not linted, its script does not parse; run vue-typecheck`)
+    for (const file of unparseable)
+      console.log(`${relative(cwd, file)}: error: not linted, its script does not parse; run vue-typecheck`)
     const failures = problems.length + unparseable.length
     console.log(failures === 0 ? `No problems in ${linted} SFC (rules that need types)` : `\n${failures} problems`)
     return failures > 0 ? 1 : 0

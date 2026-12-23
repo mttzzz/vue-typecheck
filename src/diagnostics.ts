@@ -68,7 +68,8 @@ export function toLineColumn(starts: number[], offset: number): [line: number, c
 /** Volar's rule (`shouldReportDiagnostics`): no `verification`, no report; `shouldReport` decides per code. */
 function shouldReport(data: CodeInformation, code: number): boolean {
   if (!data.verification) return false
-  if (typeof data.verification === 'object' && data.verification.shouldReport) return data.verification.shouldReport(undefined, code)
+  if (typeof data.verification === 'object' && data.verification.shouldReport)
+    return data.verification.shouldReport(undefined, code)
   return true
 }
 

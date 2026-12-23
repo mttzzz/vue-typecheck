@@ -1,4 +1,5 @@
 import ts from '@typescript/typescript6'
+// oxlint-disable-next-line import/no-empty-named-blocks, unicorn/require-module-specifiers -- only its augmentation of `plugin.typescript` is needed
 import type {} from '@volar/typescript'
 import { type CodeInformation, createVueLanguagePlugin, SourceMap, VueVirtualCode } from '@vue/language-core'
 
@@ -36,7 +37,9 @@ export function createGenerator(project: Project): Generate {
       map: new SourceMap<CodeInformation>(mappings),
       blocks:
         root instanceof VueVirtualCode
-          ? [root.ir.script, root.ir.scriptSetup].flatMap((block) => (block ? [[block.startTagEnd, block.endTagStart] as const] : []))
+          ? [root.ir.script, root.ir.scriptSetup].flatMap((block) =>
+              block ? [[block.startTagEnd, block.endTagStart] as const] : [],
+            )
           : [],
     }
   }

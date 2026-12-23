@@ -19,7 +19,8 @@ export interface SyntaxError {
 
 function parse(scripts: Map<string, string>): [ts.SourceFile, readonly ts.DiagnosticWithLocation[]][] {
   const sourceFiles = new Map<string, ts.SourceFile>()
-  for (const [fileName, text] of scripts) sourceFiles.set(fileName, ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest))
+  for (const [fileName, text] of scripts)
+    sourceFiles.set(fileName, ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest))
   const host: ts.CompilerHost = {
     getSourceFile: (fileName) => sourceFiles.get(fileName),
     getDefaultLibFileName: () => 'lib.d.ts',

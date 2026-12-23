@@ -1,0 +1,13 @@
+{
+  "extends": ["./oxlint.base.json", "./oxlint.program.json"],
+  "env": { "node": true, "es2025": true },
+  "options": { "reportUnusedDisableDirectives": "error" },
+  "ignorePatterns": [
+    "node_modules",
+    "dist",
+    ".tmp",
+    ".lane",
+    "**/*.md",
+    "test/fixtures"
+  ]
+}

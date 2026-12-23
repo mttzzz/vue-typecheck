@@ -72,9 +72,14 @@ async function prepare(options: CheckOptions): Promise<Prepared> {
  * and the checker) means the checker type-checked nothing. Diagnostics of such scripts are always
  * dropped as unmapped, so they are re-parsed exactly as the checker read them, from disk.
  */
-async function unparseableAfterCheck(diagnostics: RawDiagnostic[], workspace: Workspace): Promise<Map<string, SyntaxProblem>> {
+async function unparseableAfterCheck(
+  diagnostics: RawDiagnostic[],
+  workspace: Workspace,
+): Promise<Map<string, SyntaxProblem>> {
   const unparseable = new Map(workspace.unparseable)
-  const suspects = [...new Set(diagnostics.map((diagnostic) => diagnostic.file))].filter((file) => workspace.scripts.has(file))
+  const suspects = [...new Set(diagnostics.map((diagnostic) => diagnostic.file))].filter((file) =>
+    workspace.scripts.has(file),
+  )
   if (suspects.length === 0) return unparseable
   const texts = new Map(await Promise.all(suspects.map(async (file) => [file, await Bun.file(file).text()] as const)))
   for (const [file, problem] of findSyntaxProblems(texts)) unparseable.set(workspace.scripts.get(file)!, problem)
@@ -116,7 +121,11 @@ export async function compare(options: Omit<CheckOptions, 'checker'>): Promise<C
   const bun = await runChecker('bun', workspace.configPath, project.root, cwd)
   const tscKeys = new Set(tsc.diagnostics.map(key))
   const bunKeys = new Set(bun.diagnostics.map(key))
-  const syntax = mapSyntaxErrors(await unparseableAfterCheck([...tsc.diagnostics, ...bun.diagnostics], workspace), workspace, generate)
+  const syntax = mapSyntaxErrors(
+    await unparseableAfterCheck([...tsc.diagnostics, ...bun.diagnostics], workspace),
+    workspace,
+    generate,
+  )
   return {
     tsc,
     bun,

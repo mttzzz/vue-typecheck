@@ -43,14 +43,24 @@ interface Manifest {
 }
 
 /** Options that make a checker print lines that are not diagnostics, which fails the run (see checkerProblem). */
-const QUIET = { listFiles: false, explainFiles: false, traceResolution: false, diagnostics: false, extendedDiagnostics: false, listEmittedFiles: false }
+const QUIET = {
+  listFiles: false,
+  explainFiles: false,
+  traceResolution: false,
+  diagnostics: false,
+  extendedDiagnostics: false,
+  listEmittedFiles: false,
+}
 
 /** What importers of an unparseable SFC see: a component that accepts anything. */
 const STUB = `import type { DefineComponent } from 'vue'\n\ndeclare const component: DefineComponent<Record<string, unknown>>\nexport default component\n`
 
 const languageCoreRoot = dirname(Bun.resolveSync('@vue/language-core/package.json', import.meta.dir))
 const languageCoreVersion = await readVersion(join(languageCoreRoot, 'package.json'))
-const toolFiles = [...[...new Bun.Glob('*.ts').scanSync(import.meta.dir)].toSorted().map((file) => join(import.meta.dir, file)), join(import.meta.dir, '..', 'package.json')]
+const toolFiles = [
+  ...[...new Bun.Glob('*.ts').scanSync(import.meta.dir)].toSorted().map((file) => join(import.meta.dir, file)),
+  join(import.meta.dir, '..', 'package.json'),
+]
 /** Changes with the tool's code and its dependencies, also between commits that keep the same version. */
 const toolHash = Bun.hash((await Promise.all(toolFiles.map((file) => Bun.file(file).text()))).join('\0')).toString(36)
 
@@ -82,7 +92,7 @@ function isUnder(path: string, dir: string): boolean {
 
 /** A Vue language plugin is a function; language-core keeps its tsconfig entry on `__moduleConfig`. */
 function pluginName(plugin: Function): string {
-  const config: unknown = '__moduleConfig' in plugin ? plugin.__moduleConfig : undefined
+  const config: unknown = Reflect.get(plugin, '__moduleConfig')
   if (typeof config === 'string') return config
   if (config && typeof config === 'object' && 'name' in config && typeof config.name === 'string') return config.name
   return plugin.name
@@ -90,7 +100,8 @@ function pluginName(plugin: Function): string {
 
 function parseProblem(value: unknown): SyntaxProblem | undefined {
   if (!value || typeof value !== 'object') return undefined
-  if (!('line' in value && 'column' in value && 'code' in value && 'message' in value && 'text' in value)) return undefined
+  if (!('line' in value && 'column' in value && 'code' in value && 'message' in value && 'text' in value))
+    return undefined
   const { line, column, code, message, text } = value
   if (typeof line !== 'number' || typeof column !== 'number' || typeof code !== 'number') return undefined
   if (typeof message !== 'string' || typeof text !== 'string') return undefined
@@ -102,7 +113,10 @@ function parseEntry(value: unknown): ManifestEntry | undefined {
   if (typeof value.source !== 'string' || typeof value.hash !== 'string') return undefined
   const problem = 'problem' in value ? parseProblem(value.problem) : undefined
   if ('problem' in value && !problem) return undefined
-  const imports = 'imports' in value && Array.isArray(value.imports) ? value.imports.filter((specifier) => typeof specifier === 'string') : undefined
+  const imports =
+    'imports' in value && Array.isArray(value.imports)
+      ? value.imports.filter((specifier) => typeof specifier === 'string')
+      : undefined
   return { source: value.source, hash: value.hash, ...(problem && { problem }), ...(imports && { imports }) }
 }
 
@@ -111,7 +125,8 @@ async function readManifest(path: string): Promise<Manifest> {
   const data: unknown = await Bun.file(path)
     .json()
     .catch(() => undefined)
-  if (!data || typeof data !== 'object' || !('key' in data) || typeof data.key !== 'string') return { key: '', files: {} }
+  if (!data || typeof data !== 'object' || !('key' in data) || typeof data.key !== 'string')
+    return { key: '', files: {} }
   const files: Manifest['files'] = {}
   if ('files' in data && data.files && typeof data.files === 'object') {
     for (const [target, value] of Object.entries(data.files)) {
@@ -134,11 +149,18 @@ async function readManifest(path: string): Promise<Manifest> {
  * replaced by a `Foo.vue.d.ts` stub (see findSyntaxProblems for why it must never reach the checker).
  */
 export async function prepareWorkspace(project: Project, generate: Generate): Promise<Workspace> {
-  const cacheDir = join(project.root, 'node_modules', '.cache', 'vue-typecheck', Bun.hash(project.configPath).toString(36))
+  const cacheDir = join(
+    project.root,
+    'node_modules',
+    '.cache',
+    'vue-typecheck',
+    Bun.hash(project.configPath).toString(36),
+  )
   const mirror = (path: string) => join(cacheDir, relative(project.root, path))
   const key = Bun.hash(
-    JSON.stringify([toolHash, languageCoreVersion, project.root, project.paths, project.vueOptions], (_, value: unknown) =>
-      typeof value === 'function' ? pluginName(value) : value,
+    JSON.stringify(
+      [toolHash, languageCoreVersion, project.root, project.paths, project.vueOptions],
+      (_, value: unknown) => (typeof value === 'function' ? pluginName(value) : value),
     ),
   ).toString(36)
 
@@ -148,7 +170,9 @@ export async function prepareWorkspace(project: Project, generate: Generate): Pr
     await rm(cacheDir, { recursive: true, force: true })
     previous.files = {}
   }
-  const cachedBySource = new Map(Object.entries(previous.files).map(([target, entry]) => [entry.source, { target, ...entry }]))
+  const cachedBySource = new Map(
+    Object.entries(previous.files).map(([target, entry]) => [entry.source, { target, ...entry }]),
+  )
 
   const manifest: Manifest = { key, files: {} }
   const sources = new Map<string, string>()
@@ -231,7 +255,9 @@ export async function prepareWorkspace(project: Project, generate: Generate): Pr
     paths[pattern] = [...targets, ...targets.filter(mirrorable).map(mirror)]
   }
   const baseRootDirs = project.compilerOptions.rootDirs ?? []
-  const rootDirs = [...new Set([...baseRootDirs, project.root, ...baseRootDirs.filter(mirrorable).map(mirror), cacheDir])]
+  const rootDirs = [
+    ...new Set([...baseRootDirs, project.root, ...baseRootDirs.filter(mirrorable).map(mirror), cacheDir]),
+  ]
   const configPath = join(cacheDir, 'tsconfig.json')
   await mkdir(cacheDir, { recursive: true })
   await writeAtomic(
@@ -240,7 +266,10 @@ export async function prepareWorkspace(project: Project, generate: Generate): Pr
       {
         extends: project.configPath,
         compilerOptions: { ...QUIET, rootDirs, paths },
-        files: [...project.fileNames.filter((file) => !isVue(file) && !file.endsWith('.vue')), ...Object.keys(manifest.files)],
+        files: [
+          ...project.fileNames.filter((file) => !isVue(file) && !file.endsWith('.vue')),
+          ...Object.keys(manifest.files),
+        ],
         include: [],
       },
       null,
@@ -255,7 +284,9 @@ export async function prepareWorkspace(project: Project, generate: Generate): Pr
     configPath,
     scripts: new Map(entries.filter(([, entry]) => !entry.problem).map(([target, entry]) => [target, entry.source])),
     sources,
-    unparseable: new Map(entries.flatMap(([, entry]) => (entry.problem ? [[entry.source, entry.problem] as const] : []))),
+    unparseable: new Map(
+      entries.flatMap(([, entry]) => (entry.problem ? [[entry.source, entry.problem] as const] : [])),
+    ),
     regenerated: fresh.size,
   }
 }

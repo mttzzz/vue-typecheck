@@ -43,15 +43,30 @@ interface Finding {
 
 function readConfig(path: string): { ignorePatterns: string[] } {
   if (!ts.sys.fileExists(path)) throw new ConfigError(`${path} not found: lint takes its rules from there`)
-  const { config, error }: { config?: unknown; error?: ts.Diagnostic } = ts.readConfigFile(path, ts.sys.readFile)
+  const { config, error }: { config?: unknown; error?: ts.Diagnostic } = ts.readConfigFile(path, (file) =>
+    ts.sys.readFile(file),
+  )
   if (error) throw new ConfigError(ts.flattenDiagnosticMessageText(error.messageText, '\n'))
   const patterns = config && typeof config === 'object' && 'ignorePatterns' in config ? config.ignorePatterns : []
   return { ignorePatterns: Array.isArray(patterns) ? patterns.map(String) : [] }
 }
 
-function isFinding(value: unknown): value is { code: string; severity: string; message: string; filename: string; labels: [{ span: { offset: number; length: number } }] } {
+function isFinding(value: unknown): value is {
+  code: string
+  severity: string
+  message: string
+  filename: string
+  labels: [{ span: { offset: number; length: number } }]
+} {
   if (!value || typeof value !== 'object') return false
-  return 'code' in value && typeof value.code === 'string' && 'filename' in value && 'labels' in value && Array.isArray(value.labels) && value.labels.length > 0
+  return (
+    'code' in value &&
+    typeof value.code === 'string' &&
+    'filename' in value &&
+    'labels' in value &&
+    Array.isArray(value.labels) &&
+    value.labels.length > 0
+  )
 }
 
 /** `bun lint -f json`; anything but a full report is an error, not a pass. */
@@ -68,7 +83,7 @@ function parseReport(output: string, cwd: string): { findings: Finding[]; linted
   }
   const findings = report.diagnostics.filter(isFinding).map((diagnostic) => ({
     file: join(cwd, diagnostic.filename),
-    rule: diagnostic.code.replace(/^(.+)\((.+)\)$/, '$1/$2'),
+    rule: diagnostic.code.replace(/^(?<plugin>.+)\((?<name>.+)\)$/, '$<plugin>/$<name>'),
     severity: diagnostic.severity === 'error' ? ('error' as const) : ('warning' as const),
     message: diagnostic.message,
     offset: diagnostic.labels[0].span.offset,
@@ -94,12 +109,18 @@ export async function lint(options: { project: string }): Promise<LintResult> {
   /* The cache mirrors the project, so the project's patterns fit it; under a config of the project itself
      its `node_modules` would hide the whole cache. */
   const { cacheDir } = workspace
-  const patterns = ignorePatterns.flatMap((pattern) => (pattern.endsWith('.vue') ? [pattern, `${pattern}.*`] : [pattern]))
+  const patterns = ignorePatterns.flatMap((pattern) =>
+    pattern.endsWith('.vue') ? [pattern, `${pattern}.*`] : [pattern],
+  )
   await writeAtomic(join(cacheDir, CONFIG), JSON.stringify({ extends: [config], ignorePatterns: patterns }))
   const scripts = [...workspace.scripts.keys()].map((file) => relative(cacheDir, file))
   const command = [process.execPath, 'lint', '--no-script', '--type-aware', '--no-ignore', '-f', 'json', ...scripts]
   const proc = Bun.spawn(command, { cwd: cacheDir, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' })
-  const [stdout, stderr] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited])
+  const [stdout, stderr] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ])
   if (!stdout.includes('"diagnostics"')) throw new CheckerError(`bun lint printed no report:\n${stdout}${stderr}`)
   const { findings, linted } = parseReport(stdout, cacheDir)
 

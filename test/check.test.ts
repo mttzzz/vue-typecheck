@@ -3,7 +3,10 @@ import { cp, mkdir, rm } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 
 import { parseCheckerOutput } from '../src/checkers'
+import type * as tool from '../src/index'
 import { check, type Diagnostic } from '../src/index'
+
+type Tool = typeof tool
 
 const repoRoot = join(import.meta.dir, '..')
 const fixture = join(import.meta.dir, 'fixtures', 'basic')
@@ -11,14 +14,28 @@ const node = Bun.which('node')
 
 function keys(diagnostics: Diagnostic[], root: string): string[] {
   return diagnostics
-    .map((diagnostic) => `${relative(root, diagnostic.file)}(${diagnostic.line},${diagnostic.column}) TS${diagnostic.code}: ${diagnostic.message}`)
+    .map(
+      (diagnostic) =>
+        `${relative(root, diagnostic.file)}(${diagnostic.line},${diagnostic.column}) TS${diagnostic.code}: ${diagnostic.message}`,
+    )
     .toSorted()
 }
 
 function vueTsc(root: string): Diagnostic[] {
-  const reference = Bun.spawnSync([node!, join(import.meta.dir, 'vue-tsc-reference.cjs'), '--noEmit', '--pretty', 'false', '-p', join(root, 'tsconfig.json')], {
-    cwd: root,
-  })
+  const reference = Bun.spawnSync(
+    [
+      node!,
+      join(import.meta.dir, 'vue-tsc-reference.cjs'),
+      '--noEmit',
+      '--pretty',
+      'false',
+      '-p',
+      join(root, 'tsconfig.json'),
+    ],
+    {
+      cwd: root,
+    },
+  )
   return parseCheckerOutput(reference.stdout.toString(), root)
 }
 
@@ -40,14 +57,20 @@ describe('check on the basic fixture', () => {
 
   test('an SFC whose generated code does not parse is reported, and everything else is still checked', async () => {
     const result = await check({ project: join(fixture, 'tsconfig.json'), checker: 'tsc', cwd: fixture })
-    expect([...result.unparseable.keys()].map((file) => relative(fixture, file))).toEqual(['src/components/SlashSlash.vue'])
+    expect([...result.unparseable.keys()].map((file) => relative(fixture, file))).toEqual([
+      'src/components/SlashSlash.vue',
+    ])
     // Without the stub, tsc would report the syntax error alone and type-check nothing.
-    expect(keys(result.diagnostics, fixture)).toContain("src/format.ts(5,14) TS2322: Type 'number' is not assignable to type 'string'.")
+    expect(keys(result.diagnostics, fixture)).toContain(
+      "src/format.ts(5,14) TS2322: Type 'number' is not assignable to type 'string'.",
+    )
   })
 
   test('an unknown prop on a functional component is not reported, as in vue-tsc', async () => {
     const result = await check({ project: join(fixture, 'tsconfig.json'), checker: 'tsc', cwd: fixture })
-    expect(keys(result.diagnostics, fixture).filter((key) => key.startsWith('src/components/UnknownProp.vue'))).toEqual([])
+    expect(keys(result.diagnostics, fixture).filter((key) => key.startsWith('src/components/UnknownProp.vue'))).toEqual(
+      [],
+    )
   })
 })
 
@@ -72,7 +95,13 @@ describe('SFCs outside the tsconfig include', () => {
   test('an SFC reached only through imports is checked, an unused one is not', async () => {
     const result = await check({ project: join(root, 'tsconfig.json'), checker: 'tsc', cwd: root })
     const files = [...new Set(result.diagnostics.map((diagnostic) => relative(root, diagnostic.file)))].toSorted()
-    expect(files).toEqual(['src/App.vue', 'widgets/Aliased.vue', 'widgets/Bad.vue', 'widgets/Deep.vue', 'widgets/Inner.vue'])
+    expect(files).toEqual([
+      'src/App.vue',
+      'widgets/Aliased.vue',
+      'widgets/Bad.vue',
+      'widgets/Deep.vue',
+      'widgets/Inner.vue',
+    ])
   })
 
   test.skipIf(!node)('reports exactly what vue-tsc reports', async () => {
@@ -86,7 +115,7 @@ describe('SFCs outside the tsconfig include', () => {
 describe('syntax errors', () => {
   const root = join(import.meta.dir, 'fixtures', 'syntax-errors')
 
-  test('one in the user\'s code is an error at its .vue position, one in generated code is a codegen bug', async () => {
+  test("one in the user's code is an error at its .vue position, one in generated code is a codegen bug", async () => {
     for (const checker of ['tsc', 'bun'] as const) {
       const result = await check({ project: join(root, 'tsconfig.json'), checker, cwd: root })
       expect(keys(result.diagnostics, root)).toEqual([
@@ -101,7 +130,9 @@ describe('syntax errors', () => {
   test('a URL in the attribute of a plain element is neither an error nor a codegen bug', async () => {
     const result = await check({ project: join(root, 'tsconfig.json'), checker: 'tsc', cwd: root })
     expect(keys(result.diagnostics, root).filter((key) => key.startsWith('src/NativeUrl.vue'))).toEqual([])
-    expect([...result.unparseable.keys()].map((file) => relative(root, file))).not.toContain(join(root, 'src', 'NativeUrl.vue'))
+    expect([...result.unparseable.keys()].map((file) => relative(root, file))).not.toContain(
+      join(root, 'src', 'NativeUrl.vue'),
+    )
   })
 
   // vue-tsc reports the <script> one alone: it maps diagnostics by range, and `{{ count + }}` ends unmapped.
@@ -121,7 +152,12 @@ describe('tsconfig options that print more than diagnostics', () => {
     const config = join(copy, 'tsconfig.json')
     const tsconfig = await Bun.file(config).json()
     const baseline = await check({ project: config, checker: 'tsc', cwd: copy })
-    tsconfig.compilerOptions = { ...tsconfig.compilerOptions, listFiles: true, extendedDiagnostics: true, explainFiles: true }
+    tsconfig.compilerOptions = {
+      ...tsconfig.compilerOptions,
+      listFiles: true,
+      extendedDiagnostics: true,
+      explainFiles: true,
+    }
     await Bun.write(config, JSON.stringify(tsconfig))
     for (const checker of ['tsc', 'bun'] as const) {
       const result = await check({ project: config, checker, cwd: copy })
@@ -150,7 +186,11 @@ describe('cache', () => {
     await Bun.write(clean, (await Bun.file(clean).text()).replace('count.value * 2', 'count.value.toUpperCase()'))
     const third = await check({ project, cwd: copy })
     expect(third.regenerated).toBe(1)
-    expect(keys(third.diagnostics, copy).some((key) => key.startsWith('src/components/Clean.vue(5,') && key.includes('TS2339'))).toBe(true)
+    expect(
+      keys(third.diagnostics, copy).some(
+        (key) => key.startsWith('src/components/Clean.vue(5,') && key.includes('TS2339'),
+      ),
+    ).toBe(true)
 
     const scripts = new Bun.Glob('**/Generic.vue.ts')
     const cacheRoot = join(copy, 'node_modules', '.cache')
@@ -171,8 +211,8 @@ describe('cache', () => {
     await cp(fixture, changed, { recursive: true, filter: (path) => !path.includes('node_modules') })
     const project = join(changed, 'tsconfig.json')
 
-    const a: typeof import('../src/index') = await import(join(tools, 'a', 'src', 'index.ts'))
-    const b: typeof import('../src/index') = await import(join(tools, 'b', 'src', 'index.ts'))
+    const a: Tool = await import(join(tools, 'a', 'src', 'index.ts'))
+    const b: Tool = await import(join(tools, 'b', 'src', 'index.ts'))
     await a.check({ project, cwd: changed })
     expect((await a.check({ project, cwd: changed })).regenerated).toBe(0)
     const after = await b.check({ project, cwd: changed })
@@ -187,7 +227,9 @@ describe('cache', () => {
     await cp(fixture, stale, { recursive: true, filter: (path) => !path.includes('node_modules') })
     const project = join(stale, 'tsconfig.json')
     await check({ project, cwd: stale })
-    const [manifest] = await Array.fromAsync(new Bun.Glob('**/manifest.json').scan({ cwd: join(stale, 'node_modules', '.cache'), absolute: true }))
+    const [manifest] = await Array.fromAsync(
+      new Bun.Glob('**/manifest.json').scan({ cwd: join(stale, 'node_modules', '.cache'), absolute: true }),
+    )
     const before = await Bun.file(manifest!).text()
 
     const clean = join(stale, 'src', 'components', 'Clean.vue')

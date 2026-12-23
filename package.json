@@ -1,9 +1,8 @@
 {
   "name": "@mttzzz/vue-typecheck",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Type-check Vue SFCs with TypeScript 7 (tsc or bun check)",
   "license": "MIT",
-  "type": "module",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mttzzz/vue-typecheck.git"
@@ -11,22 +10,31 @@
   "bin": {
     "vue-typecheck": "./src/cli.ts"
   },
-  "exports": {
-    ".": "./src/index.ts"
-  },
   "files": [
     "src"
   ],
-  "engines": {
-    "bun": ">=1.5.0"
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
   },
   "scripts": {
+    "fmt": "bun fmt --no-script",
+    "fmt:check": "bun fmt --no-script --check",
+    "lint": "bun lint --no-script --type-aware -f unix",
+    "lint:fix": "bun lint --no-script --fix --type-aware --type-check -f unix",
     "test": "bun test",
-    "typecheck": "bun check"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@typescript/typescript6": "6.0.2",
     "@vue/language-core": "3.3.14"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0",
+    "bun": "1.5.0",
+    "typescript": "7.0.2",
+    "vue": "3.5.45",
+    "vue-tsc": "3.3.14"
   },
   "peerDependencies": {
     "typescript": ">=7.0.2"
@@ -36,11 +44,7 @@
       "optional": true
     }
   },
-  "devDependencies": {
-    "@types/bun": "1.5.0",
-    "bun": "1.5.0",
-    "typescript": "7.0.2",
-    "vue": "3.5.45",
-    "vue-tsc": "3.3.14"
+  "engines": {
+    "bun": ">=1.5.0"
   }
 }

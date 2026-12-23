@@ -17,10 +17,10 @@ mappers) needs TypeScript 7.1. `vue-typecheck` gets the same result today:
 
 On a Nuxt app with 219 SFCs and ~1,900 files:
 
-| | errors | time |
-|---|---|---|
-| `vue-tsc` 3.3.13 on TypeScript 6 (Node) | reference | 18–19 s |
-| `vue-typecheck` (`tsc` 7.0.2) | identical to `vue-tsc`: codes, messages, lines, columns | 5.7–6.0 s |
+|                                           | errors                                                           | time      |
+| ----------------------------------------- | ---------------------------------------------------------------- | --------- |
+| `vue-tsc` 3.3.13 on TypeScript 6 (Node)   | reference                                                        | 18–19 s   |
+| `vue-typecheck` (`tsc` 7.0.2)             | identical to `vue-tsc`: codes, messages, lines, columns          | 5.7–6.0 s |
 | `vue-typecheck --checker bun` (Bun 1.4.3) | identical to `tsc` 7 on this app (see below for where it is not) | 1.9–2.0 s |
 
 Only changed SFCs are regenerated; a warm run spends a few milliseconds on codegen.
@@ -45,12 +45,12 @@ vue-typecheck lint -p tsconfig.app.json              # lint rules that need type
 Nuxt: `nuxt prepare && vue-typecheck -p .nuxt/tsconfig.app.json`. The tsconfig may carry
 `vueCompilerOptions` (Volar plugins such as vue-router's typed routes are loaded from it).
 
-| flag | |
-|---|---|
-| `-p, --project` | tsconfig to check (default `tsconfig.json`) |
-| `--checker tsc\|bun` | checker (default `tsc`) |
-| `--timing` | phase times |
-| `--dropped` | errors raised in generated glue code that map to nothing reportable (`vue-tsc` drops them too) |
+| flag                 |                                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| `-p, --project`      | tsconfig to check (default `tsconfig.json`)                                                    |
+| `--checker tsc\|bun` | checker (default `tsc`)                                                                        |
+| `--timing`           | phase times                                                                                    |
+| `--dropped`          | errors raised in generated glue code that map to nothing reportable (`vue-tsc` drops them too) |
 
 Exit code: 0 clean, 1 type errors, lint problems or an SFC that could not be checked, 2 usage or config error.
 

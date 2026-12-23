@@ -67,7 +67,8 @@ export function loadProject(configPath: string): Project {
 
   const root = findRoot(dirname(absoluteConfig))
   const isVue = (file: string) => vueOptions.extensions.some((extension) => file.endsWith(extension))
-  const pathsBase = String(parsed.options.pathsBasePath ?? dirname(absoluteConfig))
+  const { pathsBasePath } = parsed.options
+  const pathsBase = typeof pathsBasePath === 'string' ? pathsBasePath : dirname(absoluteConfig)
   const paths: Record<string, string[]> = {}
   for (const [pattern, targets] of Object.entries(parsed.options.paths ?? {})) {
     paths[pattern] = targets.map((target) => resolve(pathsBase, target))
