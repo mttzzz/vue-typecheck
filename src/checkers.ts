@@ -98,10 +98,11 @@ async function tscCommand(projectRoot: string): Promise<string[]> {
 }
 
 export async function runChecker(kind: CheckerKind, configPath: string, projectRoot: string, cwd: string): Promise<CheckerRun> {
+  // --no-script: with a `check` script in package.json, a bare `bun check` runs that script instead of the checker.
   const command =
     kind === 'tsc'
       ? [...(await tscCommand(projectRoot)), '-p', configPath]
-      : [process.execPath, 'check', '-p', configPath, '--no-pretty', '--all']
+      : [process.execPath, 'check', '--no-script', '-p', configPath, '--no-pretty', '--all']
   const started = performance.now()
   const proc = Bun.spawn(command, { cwd, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' })
   const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited])

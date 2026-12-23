@@ -88,4 +88,14 @@ describe('runChecker', () => {
     )
     await expect(runChecker('tsc', join(root, 'tsconfig.json'), root, root)).rejects.toThrow(CheckerError)
   })
+
+  test('bun: a `check` script of the project is not run instead of the checker', async () => {
+    const project = join(root, 'with-check-script')
+    await mkdir(project, { recursive: true })
+    await Bun.write(join(project, 'package.json'), JSON.stringify({ name: 'app', scripts: { check: 'echo "✓ No type errors in 1 file"' } }))
+    await Bun.write(join(project, 'tsconfig.json'), JSON.stringify({ compilerOptions: { strict: true, noEmit: true, types: [] }, include: ['a.ts'] }))
+    await Bun.write(join(project, 'a.ts'), "export const a: string = 1\n")
+    const run = await runChecker('bun', join(project, 'tsconfig.json'), project, project)
+    expect(run.diagnostics.map(({ file, code }) => `${file}:${code}`)).toEqual([`${join(project, 'a.ts')}:2322`])
+  })
 })
