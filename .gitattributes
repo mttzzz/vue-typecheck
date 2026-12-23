@@ -1,1 +1,3 @@
+# The formatter and the positions in the tests count on LF, whatever git is set to do on Windows.
+* text=auto eol=lf
 test/fixtures/line-breaks/** -text
