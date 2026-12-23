@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { cp, rename, rm } from 'node:fs/promises'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 
 import { ConfigError, lint, type LintResult } from '../src/index'
 import { TYPED_RULES } from '../src/typed-rules'
+import { relative } from './paths'
 
 const root = join(import.meta.dir, '..', '.tmp', `lint-${crypto.randomUUID()}`)
 

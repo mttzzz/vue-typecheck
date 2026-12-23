@@ -1,10 +1,11 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { cp, mkdir, rm } from 'node:fs/promises'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 
 import { parseCheckerOutput } from '../src/checkers'
 import type * as tool from '../src/index'
-import { check, type Diagnostic } from '../src/index'
+import { check, ConfigError, type Diagnostic } from '../src/index'
+import { relative } from './paths'
 
 type Tool = typeof tool
 
@@ -142,6 +143,19 @@ describe('syntax errors', () => {
     const result = await check({ project: join(root, 'tsconfig.json'), checker: 'tsc', cwd: root })
     expect(keys(result.diagnostics, root)).toEqual(expect.arrayContaining(keys(expected, root)))
   })
+})
+
+test('a program without a single .vue is an error, not a pass', async () => {
+  const project = join(repoRoot, '.tmp', `empty-${crypto.randomUUID()}`)
+  await Bun.write(join(project, 'package.json'), '{}')
+  await Bun.write(join(project, 'tsconfig.json'), JSON.stringify({ include: ['app/**/*.vue', 'src/**/*.ts'] }))
+  await Bun.write(join(project, 'src', 'main.ts'), 'export {}\n')
+  await Bun.write(join(project, 'src', 'App.vue'), '<template><p>not included</p></template>\n')
+
+  await expect(check({ project: join(project, 'tsconfig.json'), checker: 'bun', cwd: project })).rejects.toThrow(
+    ConfigError,
+  )
+  await rm(project, { recursive: true, force: true })
 })
 
 describe('tsconfig options that print more than diagnostics', () => {

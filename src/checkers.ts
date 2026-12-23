@@ -48,7 +48,7 @@ export function stoppedBeforeTypeChecking(output: string): string | undefined {
 export function parseCheckerOutput(output: string, cwd: string): RawDiagnostic[] {
   const diagnostics: RawDiagnostic[] = []
   let current: RawDiagnostic | undefined
-  for (const line of output.split('\n')) {
+  for (const line of output.split(/\r?\n/)) {
     const match = DIAGNOSTIC.exec(line)?.groups
     const global = match ? undefined : GLOBAL_DIAGNOSTIC.exec(line)?.groups
     if (match) {
@@ -88,7 +88,7 @@ export function checkerProblem(
     return `exited with ${exitCode} after ${diagnostics.length} diagnostics`
   if (kind === 'tsc') {
     const other = output
-      .split('\n')
+      .split(/\r?\n/)
       .find((line) => line.trim() && !DIAGNOSTIC.test(line) && !GLOBAL_DIAGNOSTIC.test(line) && !line.startsWith('  '))
     return other === undefined ? undefined : `printed a line that is not a diagnostic: ${other}`
   }

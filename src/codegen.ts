@@ -3,6 +3,7 @@ import ts from '@typescript/typescript6'
 import type {} from '@volar/typescript'
 import { type CodeInformation, createVueLanguagePlugin, SourceMap, VueVirtualCode } from '@vue/language-core'
 
+import { slashed } from './paths'
 import type { Project } from './project'
 
 /** One SFC's TypeScript service script and its map back to the .vue source. */
@@ -25,7 +26,7 @@ export type Generate = (sourcePath: string, sourceText: string) => GeneratedScri
 export function createGenerator(project: Project): Generate {
   const plugin = createVueLanguagePlugin<string>(ts, project.compilerOptions, project.vueOptions, (id) => id)
   return (sourcePath, sourceText) => {
-    const root = plugin.createVirtualCode?.(sourcePath, 'vue', ts.ScriptSnapshot.fromString(sourceText), {
+    const root = plugin.createVirtualCode?.(slashed(sourcePath), 'vue', ts.ScriptSnapshot.fromString(sourceText), {
       getAssociatedScript: () => undefined,
     })
     const serviceScript = root && plugin.typescript?.getServiceScript(root)

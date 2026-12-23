@@ -1,4 +1,4 @@
-import { sep } from 'node:path'
+import { resolve, sep } from 'node:path'
 
 import ts from '@typescript/typescript6'
 
@@ -44,7 +44,7 @@ export function createImportResolver(project: Project): ImportResolver {
       specifiers.flatMap((specifier) => {
         const resolved = ts.resolveModuleName(specifier, file, project.compilerOptions, host, cache).resolvedModule
           ?.resolvedFileName
-        const target = resolved && (sfcOf(resolved) ?? resolved)
+        const target = resolved && resolve(sfcOf(resolved) ?? resolved)
         return target && target.startsWith(project.root + sep) && !target.includes(nodeModules) ? [target] : []
       }),
   }

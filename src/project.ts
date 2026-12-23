@@ -66,6 +66,7 @@ export function loadProject(configPath: string): Project {
   if (!parsed || configErrors.length > 0) throw new ConfigError(configErrors.join('\n') || `cannot read ${configPath}`)
 
   const root = findRoot(dirname(absoluteConfig))
+  const fileNames = parsed.fileNames.map((file) => resolve(file))
   const isVue = (file: string) => vueOptions.extensions.some((extension) => file.endsWith(extension))
   const { pathsBasePath } = parsed.options
   const pathsBase = typeof pathsBasePath === 'string' ? pathsBasePath : dirname(absoluteConfig)
@@ -79,8 +80,8 @@ export function loadProject(configPath: string): Project {
     root,
     compilerOptions: vueParsed.options,
     vueOptions,
-    fileNames: parsed.fileNames,
-    vueFiles: parsed.fileNames.filter((file) => isVue(file) && file.startsWith(root + sep)),
+    fileNames,
+    vueFiles: fileNames.filter((file) => isVue(file) && file.startsWith(root + sep)),
     paths,
   }
 }

@@ -1,10 +1,11 @@
 import { cp, mkdir, rename, rm, writeFile } from 'node:fs/promises'
-import { dirname, join, relative, sep } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 
 import type { Generate, GeneratedScript } from './codegen'
 import { createImportResolver } from './imports'
 import { readVersion } from './package-json'
-import { type Project, TYPES_PACKAGE } from './project'
+import { slashed } from './paths'
+import { ConfigError, type Project, TYPES_PACKAGE } from './project'
 import { findSyntaxProblems, type SyntaxProblem } from './syntax'
 
 /** Where a checker sees the project with every SFC replaced by its generated script. */
@@ -220,6 +221,9 @@ export async function prepareWorkspace(project: Project, generate: Generate): Pr
     }
   }
 
+  if (sources.size === 0)
+    throw new ConfigError(`no .vue file in the program of ${project.configPath}, see its "include"`)
+
   const problems = findSyntaxProblems(new Map([...fresh].map(([target, { script }]) => [target, script.text])))
   await Promise.all(
     [...fresh].map(async ([target, { source, hash, script, imports }]) => {
@@ -252,24 +256,24 @@ export async function prepareWorkspace(project: Project, generate: Generate): Pr
 
   const paths: Record<string, string[]> = {}
   for (const [pattern, targets] of Object.entries(project.paths)) {
-    paths[pattern] = [...targets, ...targets.filter(mirrorable).map(mirror)]
+    paths[pattern] = [...targets, ...targets.filter(mirrorable).map(mirror)].map(slashed)
   }
-  const baseRootDirs = project.compilerOptions.rootDirs ?? []
+  const baseRootDirs = (project.compilerOptions.rootDirs ?? []).map((dir) => resolve(dir))
   const rootDirs = [
     ...new Set([...baseRootDirs, project.root, ...baseRootDirs.filter(mirrorable).map(mirror), cacheDir]),
-  ]
+  ].map(slashed)
   const configPath = join(cacheDir, 'tsconfig.json')
   await mkdir(cacheDir, { recursive: true })
   await writeAtomic(
     configPath,
     JSON.stringify(
       {
-        extends: project.configPath,
+        extends: slashed(project.configPath),
         compilerOptions: { ...QUIET, rootDirs, paths },
         files: [
           ...project.fileNames.filter((file) => !isVue(file) && !file.endsWith('.vue')),
           ...Object.keys(manifest.files),
-        ],
+        ].map(slashed),
         include: [],
       },
       null,

@@ -82,6 +82,7 @@ bun lint --no-script --type-aware && vue-typecheck lint -p .nuxt/tsconfig.app.js
   project is checked, and the SFC is reported as **not type-checked** (exit 1). A syntax error that maps
   back to the .vue is in your code (`const a = 1 +`): it is reported there as an error, as `vue-tsc`
   does, and only the others are reported as codegen bugs.
+- A program without a single `.vue` is an error too (exit 2): its `include` misses them.
 - **Known codegen bug:** since `@vue/language-core` 3.3.12
   ([vuejs/language-tools#6230](https://github.com/vuejs/language-tools/pull/6230)) a component prop
   value containing `//`, such as `<Link to="https://vuejs.org" />`, generates TypeScript that does not
