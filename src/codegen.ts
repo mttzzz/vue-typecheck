@@ -1,6 +1,6 @@
 import ts from '@typescript/typescript6'
 import type {} from '@volar/typescript'
-import { type CodeInformation, createVueLanguagePlugin, SourceMap } from '@vue/language-core'
+import { type CodeInformation, createVueLanguagePlugin, SourceMap, VueVirtualCode } from '@vue/language-core'
 
 import type { Project } from './project'
 
@@ -10,6 +10,8 @@ export interface GeneratedScript {
   /** `.ts`, `.tsx`, `.js` or `.jsx`, after the SFC's script lang. */
   extension: string
   map: SourceMap<CodeInformation>
+  /** Where the contents of the `<script>` blocks are in the .vue: [start, end) offsets. */
+  blocks: (readonly [start: number, end: number])[]
 }
 
 export type Generate = (sourcePath: string, sourceText: string) => GeneratedScript | undefined
@@ -32,6 +34,10 @@ export function createGenerator(project: Project): Generate {
       text: snapshot.getText(0, snapshot.getLength()),
       extension: serviceScript.extension,
       map: new SourceMap<CodeInformation>(mappings),
+      blocks:
+        root instanceof VueVirtualCode
+          ? [root.ir.script, root.ir.scriptSetup].flatMap((block) => (block ? [[block.startTagEnd, block.endTagStart] as const] : []))
+          : [],
     }
   }
 }

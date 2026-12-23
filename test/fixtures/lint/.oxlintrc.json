@@ -1,0 +1,5 @@
+{
+  // Comments and trailing commas are allowed in this file.
+  "extends": ["./preset.json"],
+  "ignorePatterns": ["node_modules", "src/vendor"],
+}

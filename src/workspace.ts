@@ -9,6 +9,8 @@ import { findSyntaxProblems, type SyntaxProblem } from './syntax'
 
 /** Where a checker sees the project with every SFC replaced by its generated script. */
 export interface Workspace {
+  /** Directory the project is mirrored into. */
+  cacheDir: string
   /** Generated tsconfig to hand to the checker. */
   configPath: string
   /** Generated script → the SFC it came from. */
@@ -68,7 +70,7 @@ async function hasMarker(path: string, hash: string): Promise<boolean> {
 }
 
 /** Overlapping runs never see a half-written file. */
-async function writeAtomic(path: string, text: string): Promise<void> {
+export async function writeAtomic(path: string, text: string): Promise<void> {
   const temporary = `${path}.${process.pid}.${crypto.randomUUID()}.tmp`
   await writeFile(temporary, text)
   await rename(temporary, path)
@@ -249,6 +251,7 @@ export async function prepareWorkspace(project: Project, generate: Generate): Pr
 
   const entries = Object.entries(manifest.files)
   return {
+    cacheDir,
     configPath,
     scripts: new Map(entries.filter(([, entry]) => !entry.problem).map(([target, entry]) => [target, entry.source])),
     sources,

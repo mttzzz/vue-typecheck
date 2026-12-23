@@ -8,6 +8,7 @@ import { prepareWorkspace, type Workspace } from './workspace'
 export { CheckerError, type CheckerKind, type RawDiagnostic } from './checkers'
 export type { Diagnostic } from './diagnostics'
 export { ConfigError } from './project'
+export { lint, type LintProblem, type LintResult } from './lint'
 export type { SyntaxProblem } from './syntax'
 
 export interface CheckOptions {

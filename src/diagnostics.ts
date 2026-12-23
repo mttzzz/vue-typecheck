@@ -39,13 +39,22 @@ function scriptLineStarts(text: string): number[] {
  * Lines of a .vue file as vue-tsc prints them: only `\n` counts. TypeScript first sees the SFC as a
  * copy blanked out except for its `\n` (Volar's leading offset), and keeps that copy's line map.
  */
-function sourceLineStarts(text: string): number[] {
+export function sourceLineStarts(text: string): number[] {
   const starts = [0]
   for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) === 10) starts.push(i + 1)
   return starts
 }
 
-function toLineColumn(starts: number[], offset: number): [line: number, column: number] {
+/** A script's offset in its SFC when the code there was copied from a `<script>` block, not generated. */
+export function toBlockOffset(script: GeneratedScript, offset: number): number | undefined {
+  for (const [sourceOffset, mapping] of script.map.toSourceLocation(offset)) {
+    if (!mapping.data.verification) continue
+    if (script.blocks.some(([start, end]) => sourceOffset >= start && sourceOffset < end)) return sourceOffset
+  }
+  return undefined
+}
+
+export function toLineColumn(starts: number[], offset: number): [line: number, column: number] {
   let low = 0
   let high = starts.length - 1
   while (low < high) {

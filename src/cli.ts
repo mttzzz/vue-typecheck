@@ -9,6 +9,7 @@ import {
   compare,
   ConfigError,
   type Diagnostic,
+  lint,
   type RawDiagnostic,
   type SyntaxProblem,
 } from './index'
@@ -16,6 +17,7 @@ import {
 const USAGE = `Usage:
   vue-typecheck [-p <tsconfig>] [--checker tsc|bun] [--timing] [--dropped]
   vue-typecheck compare [-p <tsconfig>]
+  vue-typecheck lint [-p <tsconfig>]
 
 Type-checks Vue SFCs with TypeScript 7: every SFC becomes the TypeScript that vue-tsc checks
 (@vue/language-core), a generated tsconfig puts it next to your code, and the checker's errors are
@@ -26,6 +28,8 @@ mapped back to .vue positions.
   --timing        print phase times
   --dropped       list errors raised in generated glue code that map to nothing reportable
   compare         run both checkers on the same generated files and print what only one reports
+  lint            run the lint rules that need types in <script> blocks: \`bun lint --type-aware\`
+                  skips them in .vue files. Rules and ignorePatterns come from .oxlintrc.json
 `
 
 function format(diagnostic: Diagnostic | RawDiagnostic, cwd: string): string {
@@ -81,6 +85,16 @@ async function main(argv: string[]): Promise<number> {
     const same = result.onlyTsc.length === 0 && result.onlyBun.length === 0 && !result.bun.incomplete
     console.log(same ? '\nsame diagnostics' : '\ndiagnostics differ')
     return same ? 0 : 1
+  }
+  if (positionals[0] === 'lint') {
+    const { problems, linted, unparseable } = await lint({ project: values.project })
+    for (const { file, line, column, message, severity, rule } of problems) {
+      console.log(`${relative(cwd, file)}:${line}:${column}: ${message} [${severity === 'error' ? 'Error' : 'Warning'}/${rule}]`)
+    }
+    for (const file of unparseable) console.log(`${relative(cwd, file)}: error: not linted, its script does not parse; run vue-typecheck`)
+    const failures = problems.length + unparseable.length
+    console.log(failures === 0 ? `No problems in ${linted} SFC (rules that need types)` : `\n${failures} problems`)
+    return failures > 0 ? 1 : 0
   }
   if (positionals.length > 0) {
     console.error(USAGE)

@@ -39,6 +39,7 @@ Requires Bun ≥ 1.5.0. `--checker tsc` uses the project's own `typescript` 7.
 vue-typecheck -p tsconfig.app.json                   # tsc 7
 vue-typecheck -p tsconfig.app.json --checker bun     # bun check
 vue-typecheck compare -p tsconfig.app.json           # both, print what only one reports
+vue-typecheck lint -p tsconfig.app.json              # lint rules that need types, in <script> blocks
 ```
 
 Nuxt: `nuxt prepare && vue-typecheck -p .nuxt/tsconfig.app.json`. The tsconfig may carry
@@ -51,10 +52,27 @@ Nuxt: `nuxt prepare && vue-typecheck -p .nuxt/tsconfig.app.json`. The tsconfig m
 | `--timing` | phase times |
 | `--dropped` | errors raised in generated glue code that map to nothing reportable (`vue-tsc` drops them too) |
 
-Exit code: 0 clean, 1 type errors or an SFC that could not be checked, 2 usage or config error.
+Exit code: 0 clean, 1 type errors, lint problems or an SFC that could not be checked, 2 usage or config error.
 
-The same is available as an API: `check({ project, checker })` and `compare({ project })` from
-`@mttzzz/vue-typecheck`.
+The same is available as an API: `check({ project, checker })`, `compare({ project })` and
+`lint({ project })` from `@mttzzz/vue-typecheck`.
+
+## Lint rules that need types
+
+`bun lint --type-aware` (Bun 1.5.0) runs only the syntactic rules in a .vue: `no-floating-promises`,
+`no-misused-promises`, `await-thenable`, `no-unsafe-type-assertion` and the other rules that need types
+never fire there, and nothing says so. Run them next to it:
+
+```sh
+bun lint --no-script --type-aware && vue-typecheck lint -p .nuxt/tsconfig.app.json
+```
+
+- Rules, their severity and `ignorePatterns` come from the `.oxlintrc.json` in the project's root.
+- Only `<script>` blocks are linted, not template expressions: Vue itself handles what an inline handler
+  returns.
+- There is no comment to silence a problem: `bun lint` would report it in the .vue as unused. Fix the code,
+  or move it to a .ts file.
+- No `--fix`.
 
 ## Guarantees and limits
 
