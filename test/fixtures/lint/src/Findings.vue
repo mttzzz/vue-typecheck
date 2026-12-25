@@ -1,7 +1,7 @@
 <script lang="ts">
 import { save } from './save'
 
-/* Кириллица и эмодзи 🚀 перед находкой: позиция считается не в байтах. */ save('обычный блок')
+/* Cyrillic and the 🚀 emoji before the finding: the position is not counted in bytes. */ save('обычный блок')
 </script>
 
 <script setup lang="ts">
